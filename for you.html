@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>For YouCannon</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Bitcount+Prop+Single+Ink:wght@100..900&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+      color: white;
+      text-align: center;
+      font-family: Arial, sans-serif; /* fallback */
+    }
+    #lyrics {
+      position: absolute;
+      top: 20%;
+      width: 100%;
+      font-size: 4rem;
+      font-weight: bold;
+      text-shadow: 0 0 10px #fff, 0 0 20px #ff0080;
+      font-family: 'Bebas Neue', 'Bitcount Prop Single Ink', sans-serif;
+    }
+    #startBtn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 15px 30px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      background: #ff0080;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 0 15px #ff0080;
+    }
+    audio {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworks"></canvas>
+  <div id="lyrics"></div>
+
+  <!-- Lagu -->
+  <audio id="song">
+    <source src="https://docs.google.com/uc?export=download&id=1s1dH-ZCMcWXlMjxEr1W3-S_QW_eqsOZj" type="audio/mpeg">
+  Your browser does not support the audio element.
+  </audio>
+
+  <!-- Tombol Start -->
+  <button id="startBtn">Start Show</button>
+
+  <script>
+    // === Lirik + Waktu (detik) ===
+    const lyrics = [
+      { time: 4.8, text: "I'm remembering" },
+      { time: 6, text: "The day that we first met." },
+      { time: 9, text: "Replaying that scene over in my head" },
+      { time: 12.7, text: "You caught in my eye" },
+      { time: 14, text: "My heart's been untied" },
+      { time: 17, text: "..." },
+      { time: 20, text: "Over all these years we drifted far apart" },
+      { time: 24.5, text: "I'll see you again someday I know" },
+      { time: 27.9, text: "I loved you, I do, I'm still in love with you" },
+      { time: 33.2, text: "Cause you are my favorite gift in life" },
+      { time: 40.9, text: "I'll never forget us" },
+      { time: 42, text: "I do, I do, I do" },
+      { time: 45, text: "Remember you" },
+      { time: 47.9, text: "You are my favorite gift in life" },
+      { time: 56.5, text: "I'll never forget us" },
+      { time: 57.9, text: "I do, I do, I do" },
+      { time: 60.1, text: "Remember you..." },
+      { time: 63.9, text: "You are my favorite gift" },
+      { time: 66.9, text : "La-la-la-la-la-la, in life"},
+      { time: 71, text : "You are my favorite gift"},
+      { time: 74, text : "La-la-la-la-la-la, in life"},
+      { time: 80.8, text : "THANKS"},
+      { time: 81, text : "by Gpw"}
+    ];
+
+    const song = document.getElementById("song");
+    const lyricsDiv = document.getElementById("lyrics");
+    const startBtn = document.getElementById("startBtn");
+    let currentIndex = 0;
+
+    startBtn.addEventListener("click", () => {
+      startBtn.style.display = "none";
+      song.play();
+      currentIndex = 0;
+      lyricsDiv.innerText = "";
+
+      song.addEventListener("timeupdate", () => {
+        if (currentIndex < lyrics.length && song.currentTime >= lyrics[currentIndex].time) {
+          lyricsDiv.innerText = lyrics[currentIndex].text;
+          currentIndex++;
+        }
+      });
+    });
+
+    // === Fireworks Cannon ===
+    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let isMouseDown = false;
+    let gravity = -0.1;
+    let desiredAngle = 0;
+    let cannon, cannonballs, explosions, colors;
+
+    const canvas = document.getElementById("fireworks");
+    const c = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Mouse / touch events
+    window.addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener("mousedown", () => { isMouseDown = true; });
+    window.addEventListener("mouseup", () => { isMouseDown = false; });
+    canvas.addEventListener("touchstart", () => { isMouseDown = true; });
+    canvas.addEventListener("touchmove", e => { e.preventDefault(); mouse.x = e.touches[0].pageX; mouse.y = e.touches[0].pageY; });
+    canvas.addEventListener("touchend", () => { isMouseDown = false; });
+
+    // Cannon object
+    function Cannon(x, y, width, height, color) {
+      this.x = x; this.y = y;
+      this.width = width; this.height = height;
+      this.angle = 0; this.color = color;
+
+      this.update = function() {
+        desiredAngle = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+        this.angle = desiredAngle;
+        this.draw();
+      };
+
+      this.draw = function() {
+        c.save();
+        c.translate(this.x, this.y);
+        c.rotate(this.angle);
+        c.beginPath();
+        c.fillStyle = this.color;
+        c.shadowColor = this.color;
+        c.shadowBlur = 3;
+        c.fillRect(0, -this.height/2, this.width, this.height);
+        c.closePath();
+        c.restore();
+      };
+    }
+
+    // Cannonball object
+    function Cannonball(x, y, dx, dy, radius, color, cannon, particleColors) {
+      this.x = x; this.y = y; this.dx = dx; this.dy = -dy;
+      this.radius = radius; this.color = color; this.particleColors = particleColors;
+      this.source = cannon;
+      this.timeToLive = canvas.height / (canvas.height + 800);
+
+      this.init = function() {
+        this.x = Math.cos(this.source.angle) * this.source.width + (canvas.width/2);
+        this.y = Math.sin(this.source.angle) * this.source.width + canvas.height;
+        if (mouse.x - canvas.width/2 < 0) this.dx = -this.dx;
+        this.dy = Math.sin(this.source.angle)*8;
+        this.dx = Math.cos(this.source.angle)*8;
+      };
+
+      this.update = function() {
+        if(this.y + this.radius + this.dy > canvas.height) this.dy = -this.dy;
+        else this.dy += gravity;
+        this.x += this.dx;
+        this.y += this.dy;
+        this.draw();
+        this.timeToLive -= 0.01;
+      };
+
+      this.draw = function() {
+        c.save();
+        c.beginPath();
+        c.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+        c.shadowColor = this.color;
+        c.shadowBlur = 5;
+        c.fillStyle = this.color;
+        c.fill();
+        c.closePath();
+        c.restore();
+      };
+
+      this.init();
+    }
+
+    // Particle object
+    function Particle(x, y, dx, dy, radius, color) {
+      this.x = x; this.y = y; this.dx = dx; this.dy = -dy;
+      this.radius = 2; this.color = color; this.timeToLive = 1;
+
+      this.update = function() {
+        if(this.y + this.radius + this.dy > canvas.height) this.dy = -this.dy;
+        if(this.x + this.radius + this.dx > canvas.width || this.x - this.radius + this.dx < 0) this.dx = -this.dx;
+        this.x += this.dx; this.y += this.dy;
+        this.draw();
+        this.timeToLive -= 0.01;
+      };
+
+      this.draw = function() {
+        c.save();
+        c.beginPath();
+        c.arc(this.x, this.y, 2, 0, Math.PI*2);
+        c.shadowColor = this.color;
+        c.shadowBlur = 10;
+        c.fillStyle = this.color;
+        c.fill();
+        c.closePath();
+        c.restore();
+      };
+    }
+
+    // Explosion object
+    function Explosion(cannonball) {
+      this.particles = []; this.source = cannonball;
+      this.init = function() {
+        for(let i=0;i<10;i++){
+          let dx=(Math.random()*6)-3;
+          let dy=(Math.random()*6)-3;
+          let color=this.source.particleColors[Math.floor(Math.random()*this.source.particleColors.length)];
+          this.particles.push(new Particle(this.source.x,this.source.y,dx,dy,1,color));
+        }
+      };
+      this.update=function(){
+        for(let i=0;i<this.particles.length;i++){
+          this.particles[i].update();
+          if(this.particles[i].timeToLive<0)this.particles.splice(i,1);
+        }
+      };
+      this.init();
+    }
+
+    // Initialize cannon
+    function initializeVariables() {
+      cannon = new Cannon(canvas.width/2, canvas.height, 40, 20, "white");
+      cannonballs = [];
+      explosions = [];
+      colors = [{ cannonballColor:"#affdf4", particleColors:["#ff4747","#00ceed","#fff","pink"] }];
+    }
+    initializeVariables();
+
+    // Animate
+    function animate() {
+      requestAnimationFrame(animate);
+      c.fillStyle = "rgba(18,18,18,0.2)";
+      c.fillRect(0,0,canvas.width,canvas.height);
+
+      cannon.update();
+
+      // Update cannonballs
+      for(let i=0;i<cannonballs.length;i++){
+        cannonballs[i].update();
+        if(cannonballs[i].timeToLive<=0){
+          explosions.push(new Explosion(cannonballs[i]));
+          cannonballs.splice(i,1);
+        }
+      }
+
+      // Update explosions
+      for(let j=0;j<explosions.length;j++){
+        explosions[j].update();
+        if(explosions[j].particles.length<=0) explosions.splice(j,1);
+      }
+
+      // Shoot cannon if mouse down
+      if(isMouseDown){
+        if(Math.random()<0.2){
+          let randomColors = colors[Math.floor(Math.random()*colors.length)];
+          cannonballs.push(new Cannonball(mouse.x,mouse.y,2,2,4,randomColors.cannonballColor,cannon,randomColors.particleColors));
+        }
+      }
+    }
+    animate();
+  </script>
+</body>
+</html>
